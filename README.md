@@ -1,82 +1,250 @@
-# IntelliRadar Project
+# IntelliRadar Project Detailed Analysis
 
-## 项目简介
+## Project Overview
 
-IntelliRadar 是一个用于从开源数据源中采集与包管理器情报相关网页信息的项目。该项目通过采集多个情报源（如博客、新闻网站、社交媒体等）的信息，利用大语言模型（LLM）的“Least to Most”提示工程（LtM）来提取情报实体、分析实体关系并验证这些信息。最终，通过投票机制聚合来自不同情报源的情报，以提供更加可靠和综合的情报数据。
+IntelliRadar is an intelligent intelligence collection and analysis system focused on gathering package manager security-related intelligence from open-source data sources. The project employs a systematic process to collect information from multiple intelligence sources (such as security blogs, technical websites, social media, etc.), utilizing Large Language Models (LLM) with "Chain of Thought (CoT)" prompting techniques to extract intelligence entities, analyze entity relationships, and aggregate intelligence from different sources through a voting mechanism, ultimately providing more reliable and comprehensive intelligence data.
 
-## 工作流程
+## Core Features
 
-IntelliRadar 的工作流程分为以下几个主要步骤：
+- **Multi-source Intelligence Collection**: Automatically gather package manager security-related articles and discussions from multiple technical blogs and social media platforms
+- **Intelligent Intelligence Extraction**: Use LLM technology to intelligently identify and extract intelligence entities and relationships from text
+- **Data Integration and Verification**: Verify and integrate extracted intelligence to improve reliability
+- **Structured Data Output**: Output processed intelligence in structured formats (such as CSV) for subsequent applications
 
-1. **情报源识别**
-   - 通过关键词提取和搜索引擎滚雪球方法确定情报源。
+## System Architecture
 
-2. **网页文本采集**
-   - 从多个情报源中采集与包管理器相关的网页内容，包括从 Twitter 和 Reddit 等社交媒体中采集相关内容。
+### Overall Architecture
 
-3. **情报实体抽取**
-   - 使用 LLM 的 LtM 提示工程，从采集到的文本内容中提取情报实体，并进一步分析实体间的关系。
+IntelliRadar adopts a modular system architecture, mainly including the following core modules:
 
-4. **情报聚合**
-   - 通过投票机制，聚合不同情报源中的情报实体，并解析生成的 JSON 文件，最终输出经过处理的情报数据。
+1. **Intelligence Source Identification Module**: Identify and manage intelligence sources
+2. **Web Collection Module**: Crawl content from intelligence sources
+3. **Content Extraction Module**: Extract text content from web pages
+4. **Intelligence Analysis Module**: Use LLM technology to extract intelligence entities and relationships from text
+5. **Intelligence Aggregation Module**: Integrate and verify intelligence from different sources
 
-## 文件结构
+### Data Flow
 
-项目的目录结构如下：
+The data flow in the system is as follows:
 
-
-### 主要目录和文件说明
-
-```bash
-- **Codes**: 包含主要的代码逻辑，包括数据采集、分析和聚合。
-  - **Aggregate**: 包含情报数据的聚合和投票机制代码。
-    - `dataintegrity.py`: 解析 LLM 提取的 JSON 文件并聚合情报。
-    - `intellivote.py`: 实现情报实体聚合的投票机制。
-  - **Collection**: 包含网页采集和数据提取的代码。
-    - `reddit_collect.py`: 采集 Reddit 中与包管理器恶意情报相关的内容。
-    - `twitter-scraper/`: 采集 Twitter 上安全研究员发布的相关内容。
-    - `webpage_collection.py`: 采集情报源下的历史和最新帖子链接。
-    - `webpage_content.py`: 采集帖子的文本内容。
-  - **GPTAnalysis**: 包含情报实体的抽取与分析逻辑。
-    - `lstgptuse.py`: 利用 LtM 提示工程完成文本中的情报实体抽取。
-  - **IntelliSource**: 包含确定情报源的方法和相关代码。
-    - `google_search.py`, `googleurl_analysis.py`: 通过搜索引擎和关键词滚雪球方法确定情报源。
-  - **Keywords**: 包含关键词提取和处理的相关代码。利用聚类算法和 TF-IDF 提取用于检索的通用和特定关键词。
-  - **Downstream**: 包含与下游分析相关的工具代码。
-    - `scan_mirrors.py`: 扫描并分析恶意包管理器镜像。
-
-- **Configs**: 包含项目的配置文件和初始化代码。
-  - `config.json`: 项目的配置文件。
-
-- **Dataset**: 包含采集和处理后的数据文件。
-  - **Content**: 从网页中采集到的网页文本。
-  - **Json**: 通过 LLM 提取的实体文件。
-  - **CSV**: 最终提取到的情报文件。
-
-- **archive**: 存档数据文件。
-- **utils**: 包含实用工具，如 `chromedriver`。
+```
+Intelligence Sources (Blogs/Social Media) → Web Link Collection → Web Content Extraction → LLM Intelligence Entity Extraction → Intelligence Aggregation and Verification → Structured Data Output
 ```
 
-## 环境配置
+## Detailed Implementation Process
 
-### 环境依赖
+### 1. Intelligence Source Identification and Management
 
-在运行本项目之前，请确保你已安装以下依赖项：
+The project uses the `IntelliSource` module with keyword searches and snowball methods to identify information sources:
 
-```bash
-pip install -r requirements.txt
+- **Keyword Extraction**: Use custom keyword lists to search for potential intelligence sources
+- **Source Management**: The system can track and manage multiple intelligence sources, including technical blogs (such as Snyk, JFrog, etc.) and social media platforms (such as Reddit, Twitter)
+
+### 2. Web Link Collection
+
+The `WebPageCollection` class in the `Collection` module is responsible for collecting historical and latest article links from various intelligence sources:
+
+- **Support for Multiple Website Structures**: Customize collection methods for different blog platforms (such as `snyk_blog`, `github_blog`, etc.)
+- **Incremental Collection**: Record processed links to avoid duplicate collection
+- **Link Storage**: Store links to be collected in `waiting_collection.txt` and collected links in `collected_pagelinks.txt`
+
+Code example:
+```python
+def bleepingcomputer_blog(self):
+    for page_index in range(1, 3):
+        if page_index == 1:
+            pageurl = "https://www.bleepingcomputer.com/tag/pypi/"
+        else:
+            pageurl = self.bleepingcomputer.format(page_index)
+        self.driver.get(pageurl)
+        # Extract links and dates from the web page
+        # ...
+        if li_url not in self.old_webpage_dict.get("bleepingcomputer_oss", []):
+            self.write_txt("bleepingcomputer_oss", formatted_date, li_url)
 ```
 
-### 配置文件
-在 Configs 目录下的 config.json 文件中，你可以配置项目的关键参数，例如数据路径、API 密钥等。
+### 3. Web Content Extraction
 
-### 驱动配置
-utils/chromedriver/ 目录下包含了不同操作系统的 chromedriver 文件。请确保选择并配置与你的操作系统相匹配的驱动文件。
+The `WebPageContent` class is responsible for extracting text content from collected links:
 
-## 使用说明
-### 运行项目
-你可以通过运行 main.py 来启动整个情报采集与分析流程：
+- **Targeted Extraction**: Customize content extraction methods for each intelligence source (such as `medium_content`, `snyk_content`, etc.)
+- **Multi-element Parsing**: Process different types of HTML elements, such as tables, lists, code blocks, etc.
+- **Content Storage**: Save extracted content to `Dataset/Content/{source}/{timestamp}.txt` files
 
-```bash
-python Codes/main.py
+Code example:
+```python
+def snyk_content(self, timestamp, url):
+    try:
+        driver = webdriver.Chrome(service=self.service, options=self.options)
+        driver.get(url)
+        # Wait for page loading and extract content elements
+        # ...
+        page_content = self.parse_elements(driver, article, timestamp)
+        content_file = os.path.join(self.text_dir, "snyk", f"{timestamp}.txt")
+        self.write_text(page_content, content_file)
+    except Exception as e:
+        print(f"Error extracting content from {url}: {e}")
 ```
+
+### 4. Intelligence Entity Extraction
+
+The `LTMGPT` class in the `GPTAnalysis` module uses large language models for intelligence entity extraction:
+
+- **Chain of Thought (CoT) Prompting**: Adopt a step-by-step approach to guide LLM in intelligence extraction
+- **Three-step Analysis Process**:
+  1. **Entity Extraction**: Identify key intelligence entities from text (such as package names, attack methods, etc.)
+  2. **Relationship Analysis**: Analyze relationships between entities (such as which package uses what attack method)
+  3. **Information Verification**: Verify the accuracy and completeness of extracted information
+- **Result Serialization**: Save extraction results in JSON format
+
+Code example:
+```python
+def process_content(self, source, content_file_path, content_file_name):
+    # Read text content
+    content = self.read_txt(content_file_path)
+    
+    # Use LLM for three-step analysis
+    model = "gpt-4o"
+    prompt_type = "cot"  # Chain of Thought
+    
+    # 1. Extract entities
+    extract_prompt = self.get_prompt("extract", prompt_type)
+    extracted_entity = self.entity_extract_llm(content, [], model, extract_prompt)
+    
+    # 2. Analyze relationships
+    relation_prompt = self.get_prompt("relation", prompt_type)
+    entity_relation = self.entity_realtion_llm(content, extracted_entity, model, relation_prompt)
+    
+    # 3. Verify information
+    verify_prompt = self.get_prompt("verify", prompt_type)
+    verified_info = self.info_verify_llm(content, entity_relation, model, verify_prompt)
+    
+    # Save results
+    timestamp = content_file_name.split('.')[0]
+    json_file_path = os.path.join(self.json_dir, source, f"{timestamp}_verify_gpt4.json")
+    self.save_json(verified_info, json_file_path)
+```
+
+### 5. Intelligence Aggregation and Verification
+
+The `DataIntegrity` class in the `Aggregate` module is responsible for processing and aggregating extracted intelligence:
+
+- **JSON Parsing**: Parse LLM-generated JSON format intelligence
+- **Data Standardization**: Process data in different formats and unify them into a standard format
+- **CSV Output**: Save processed intelligence as CSV format for subsequent analysis and applications
+
+Code example:
+```python
+def parse_json_file(self, file_path):
+    data_timestamp = self.parse_timestamp(file_path)
+    with open(file_path, 'r', encoding='utf-8') as file:
+        file_content = file.read()
+        file_content = self.remove_json_comments(file_content)
+        data = json.loads(file_content)
+        
+        # Parse and process JSON data
+        parsed_data = []
+        for item in data:
+            # Process fields such as package name, attack method, etc.
+            # ...
+            parsed_entry = {
+                "Package Name": package_name,
+                "Package Manager": item.get("Package Manager", ""),
+                # Other fields...
+                "Source": self.intellisource
+            }
+            parsed_data.append(parsed_entry)
+        return parsed_data
+```
+
+## Process Example Analysis
+
+The following is a complete process example of IntelliRadar processing an intelligence source article:
+
+1. **Link Collection**: The system collects an article link about package manager security from the Snyk blog
+2. **Content Extraction**: The system extracts the article content from the link and saves it as `snyk_88.txt`
+3. **Intelligence Analysis**: LLM analyzes the article content and identifies intelligence entities involved, such as package names (notevil, argencoders-notevil, and libxmljs), attack methods (Prototype Pollution and Type Confusion), etc.
+4. **Relationship Establishment**: Determine relationships between entities, such as the notevil package having a Prototype Pollution vulnerability with CVE number CVE-2021-23771
+5. **Data Integration**: The system saves the analysis results as a JSON file `snyk_88_gpt4.json`
+6. **Format Conversion**: Finally, convert the results to CSV format, containing standard fields such as package name, package manager, version, etc.
+
+## File Structure
+
+The main file structure of the project is as follows:
+
+```
+├── Codes
+│   ├── Aggregate          # Intelligence aggregation and verification module
+│   │   ├── dataintegrity.py  # JSON parsing and CSV output
+│   │   └── intellivote.py    # Intelligence aggregation voting mechanism
+│   ├── Collection         # Web collection module
+│   │   ├── webpage_collection.py  # Link collection
+│   │   └── webpage_content.py     # Content extraction
+│   ├── GPTAnalysis        # Intelligence analysis module
+│   │   ├── lst-gptuse.py         # LLM intelligence extraction
+│   │   └── LtM_prompts/          # Prompt engineering templates
+│   ├── IntelliSource      # Intelligence source identification module
+│   │   ├── google_search.py      # Search engine collection
+│   │   └── googleurl_analysis.py # URL analysis
+│   ├── Keywords           # Keyword processing module
+│   └── main.py            # Main program entry
+├── Configs
+│   └── config.json        # Configuration file
+└── Dataset                # Data storage
+    ├── Content            # Extracted web content
+    ├── Json               # LLM analysis JSON results
+    └── CSV                # Final CSV format intelligence
+```
+
+## Key Technology Analysis
+
+### 1. Chain of Thought (CoT) Prompting
+
+IntelliRadar uses Chain of Thought (CoT) prompting techniques to guide LLM in intelligence analysis:
+
+- **Step Decomposition**: Break down complex tasks into multiple simple steps
+- **Progressive Analysis**: Gradually deepen from simple entity recognition to complex relationship analysis
+- **Result Verification**: Guide LLM to self-verify results through specific prompts
+
+### 2. Web Crawling Technology and Anti-crawling Strategies
+
+The system employs various technologies to achieve stable web collection:
+
+- **Selenium+BeautifulSoup Combination**: Use Selenium to handle dynamically loaded content and BeautifulSoup to parse HTML
+- **Anti-crawling Bypass**: Simulate real browser behavior to avoid being identified as a crawler by target websites
+- **Incremental Collection**: Record collected links to avoid repeated processing
+
+### 3. Intelligence Entity Aggregation
+
+Improve intelligence reliability by integrating information from multiple intelligence sources:
+
+- **Consistency Verification**: Compare the same entity information from different sources
+- **Complementary Completion**: Different sources may provide complementary information, and the system can integrate this information
+- **Structured Output**: Standardized output format facilitates subsequent analysis and applications
+
+## Application Scenarios
+
+The IntelliRadar system can be applied to multiple security-related scenarios:
+
+1. **Software Supply Chain Security Monitoring**: Timely discover and respond to security threats in package managers
+2. **Vulnerability Intelligence Collection**: Automatically collect vulnerability information for open-source components
+3. **Security Research and Analysis**: Provide structured intelligence data for security researchers
+4. **Risk Assessment**: Assess potential security risks in software dependencies
+
+## System Advantages
+
+1. **High Degree of Automation**: Full-process automation from intelligence source identification to intelligence aggregation
+2. **Strong Adaptability**: Easily expand support for new intelligence sources and data formats
+3. **High Intelligence Quality**: Improve intelligence accuracy through LLM and multi-source aggregation
+4. **Good Real-time Performance**: Collect and process the latest security intelligence in a timely manner
+
+## Future Expansion Directions
+
+1. **More Intelligence Source Support**: Expand support for more technical blogs and social media platforms
+2. **Advanced Analysis Functions**: Add intelligence trend analysis, threat prediction, and other functions
+3. **Real-time Alert System**: Develop a real-time security alert mechanism based on extracted intelligence
+4. **Interactive Query Interface**: Develop an interface for users to query and analyze intelligence
+
+## Summary
+
+IntelliRadar is an innovative open-source intelligence collection and analysis system that achieves full-process automation from intelligence source identification, content collection to intelligence extraction, verification, and aggregation by combining web crawler technology and large language models. The system not only improves the efficiency of intelligence collection but also enhances the reliability of intelligence through multi-source aggregation, providing strong support for software supply chain security. 
