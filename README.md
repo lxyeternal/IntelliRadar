@@ -238,6 +238,17 @@ The IntelliRadar system can be applied to multiple security-related scenarios:
 3. **High Intelligence Quality**: Improve intelligence accuracy through LLM and multi-source aggregation
 4. **Good Real-time Performance**: Collect and process the latest security intelligence in a timely manner
 
+## Data Visualization Platform
+
+The malicious package intelligence data collected and analyzed by IntelliRadar can be viewed on the [IntelliRadar Visualization Platform](https://intelliradar.netlify.app/). This platform provides the following features:
+
+- **Malicious Package Statistics**: Total number of malicious packages, monthly new additions, etc.
+- **Trend Analysis**: Displays monthly trends, attack vector trends, etc.
+- **Distribution Statistics**: Intelligence source distribution, package manager distribution, etc.
+- **Latest Malicious Package Information**: Shows details of newly discovered malicious packages
+
+By visiting the platform, users can intuitively understand the overall situation of malicious packages in the open-source ecosystem, providing reference for software supply chain security.
+
 ## Future Expansion Directions
 
 1. **More Intelligence Source Support**: Expand support for more technical blogs and social media platforms
